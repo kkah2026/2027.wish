@@ -90,6 +90,15 @@
   .actions button[type=submit]{flex:1;min-height:48px}
   @keyframes rise{from{opacity:0;transform:translateY(90px) scale(.9) rotate(-2deg)}}
   @keyframes breathe{50%{box-shadow:0 8px 44px rgba(255,150,70,.85)}}
+  #toast{position:fixed;left:0;right:0;top:36%;margin:0 auto;width:min(330px,88vw);flex-direction:column;align-items:center;text-align:center;gap:8px;border-radius:22px;padding:22px 18px 18px;
+     background:linear-gradient(160deg,rgba(255,244,214,.97),rgba(255,214,140,.97));color:var(--ink);border:2px solid #fff3c4;
+     box-shadow:0 0 0 3px rgba(217,45,45,.55),0 0 60px rgba(255,190,90,.7);animation:pop .7s cubic-bezier(.2,1.5,.4,1) both;z-index:5}
+  #toast strong{font-family:"Playfair Display",Georgia,serif;font-size:1.3rem}
+  #toast span{line-height:1.5}
+  #toast .row{margin-top:6px}
+  #toast button{background:#8f1420;border-color:#8f1420}
+  #toast #again{background:transparent;color:var(--ink);border-color:rgba(60,20,0,.4)}
+  @keyframes pop{from{opacity:0;transform:scale(.55) translateY(30px)}}
   @keyframes drop{from{opacity:0;transform:translateY(-28px)}}
   @keyframes shine{to{background-position:-250% 0}}
   @keyframes unfurl{0%{opacity:0;transform:perspective(800px) rotateX(-85deg) scale(.6)}60%{opacity:1;transform:perspective(800px) rotateX(12deg)}80%{transform:perspective(800px) rotateX(-5deg) rotate(1.5deg)}100%{transform:none}}
@@ -112,7 +121,11 @@
 </header>
 
 <div class="dock">
-  <div id="toast" role="status" hidden><span data-t="done"></span><button id="again" type="button" data-t="again"></button></div>
+  <div id="toast" role="status" hidden>
+    <strong data-t="doneTitle"></strong>
+    <span data-t="done"></span>
+    <div class="row"><button id="amin" type="button" data-t="amin"></button><button id="again" type="button" data-t="again"></button></div>
+  </div>
   <div id="hint" data-t="hint"></div>
   <div class="row">
     <button id="write" type="button" data-t="write"></button>
@@ -174,14 +187,14 @@ const TEXT = {
       hint2:"Sentuh kertas untuk membukanya",pick:"Petik sehelai kertas",emptyTitle:"Menunggu hajat",emptyBody:"Kertas ini masih kosong. Jadikan ia milik anda!",
       write:"✍️ Tulis hajat",formTitle:"Hajat anda",colour:"Pilih warna kertas",wish:"Hajat, matlamat atau azam",wishHint:"Pada tahun 2027, saya mahu…",
       nick:"Nama panggilan (tidak wajib)",age:"Umur",gender:"Jantina",choose:"Pilih…",M:"Lelaki",F:"Perempuan",hang:"🏮 Gantung pada pokok",
-      next:"Hajat lain →",anon:"Tanpa nama",years:"tahun",wishOf:"Sebuah hajat",done:"Hajat anda sudah digantung ✨",again:"Tulis lagi",
+      next:"Hajat lain →",anon:"Tanpa nama",years:"tahun",wishOf:"Sebuah hajat",doneTitle:"Hajat telah digantung! 🏮",done:"Semoga hajat anda menjadi kenyataan pada tahun 2027. ✨",amin:"Amin",again:"Tulis lagi",
       errWish:"Sila tulis hajat anda.",errRude:"Sila gunakan bahasa yang sopan.",errLimit:"Anda sudah menghantar banyak hajat. Cuba lagi sebentar nanti.",errNet:"Hajat tidak dapat disimpan. Semak internet dan cuba lagi.",sending:"Menghantar…",errAge:"Sila isi umur antara 1 hingga 120.",errGender:"Sila pilih jantina.",
       close:"Tutup",on:"♫ Muzik",off:"♫ Senyap",other:"EN"},
   en:{title:"2027 New Year Wish",sub:"A wishing tree for your dreams, goals and aims",hint:"Tap a paper to open it · tap the screen for music",
       hint2:"Tap a paper to open it",pick:"Pick a paper",emptyTitle:"Waiting for a wish",emptyBody:"This paper is still blank. Make it yours!",
       write:"✍️ Write a wish",formTitle:"Your wish",colour:"Choose your paper colour",wish:"Wish, goal or aim",wishHint:"In 2027, I want to…",
       nick:"Nickname (optional)",age:"Age",gender:"Gender",choose:"Choose…",M:"Male",F:"Female",hang:"🏮 Hang it on the tree",
-      next:"Another wish →",anon:"Anonymous",years:"years old",wishOf:"A wish",done:"Your wish is on the tree ✨",again:"Write another",
+      next:"Another wish →",anon:"Anonymous",years:"years old",wishOf:"A wish",doneTitle:"Your wish is hung! 🏮",done:"May your wish come true in 2027. ✨",amin:"Amen",again:"Write another",
       errWish:"Please write your wish.",errRude:"Please keep your wish polite.",errLimit:"You have sent a lot of wishes. Please try again a little later.",errNet:"Could not save your wish. Check your internet and try again.",sending:"Sending…",errAge:"Please enter an age from 1 to 120.",errGender:"Please choose a gender.",
       close:"Close",on:"♫ Music",off:"♫ Muted",other:"BM"}
 };
@@ -465,6 +478,11 @@ function launch(w){
   q.x = p.x+(n.x-p.x)*q.t; q.y = p.y+(n.y-p.y)*q.t+q.str;
   flights.push({q, age:0, side:Math.random()<.5?-1:1});
 }
+let thanksTimer;
+function showThanks(){
+  const t = document.getElementById("toast"); t.hidden = false;
+  clearTimeout(thanksTimer); thanksTimer = setTimeout(() => { t.hidden = true }, 9000);
+}
 function burst(x,y,col,count,speed){
   for (let i=0;i<count;i++){ const a = Math.random()*6.283, v = speed*(.3+Math.random());
     magic.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.9,col:i%3?col:"#ffe9a0"}) }
@@ -472,7 +490,7 @@ function burst(x,y,col,count,speed){
 function arrived(q){
   q.hidden = false; q.vel = 5;
   burst(q.x,q.y,COLOURS[q.col],70,110);
-  if (!q.wish || !q.wish.remote) document.getElementById("toast").hidden = false;
+  if (!q.wish || !q.wish.remote) showThanks();
 }
 function drawFlights(dt){
   flights = flights.filter(f => {
@@ -604,6 +622,7 @@ function openWriter(colour){
 }
 $("write").onclick = () => openWriter();
 $("again").onclick = () => openWriter();
+$("amin").onclick = () => { $("toast").hidden = true };
 $("mine").onclick = () => openWriter(current.wish ? undefined : current.col);
 $("cancel").onclick = () => writer.close();
 $("wish").oninput = e => $("count").textContent = e.target.value.length + "/150";
